@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using Proyecto.Aplication;
 using Proyecto.Aplication.Dtos.Deposito;
 using Proyecto.Entities;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Proyecto.WebApi.Controllers
 {
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class DepositosController : ControllerBase
