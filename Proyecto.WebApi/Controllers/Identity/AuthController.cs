@@ -98,7 +98,6 @@ namespace Proyecto.WebApi.Controllers.Identity
                             var parametros = new TokenParameters()
                             {
                                 Id = existeUsuario.Id.ToString(),
-                                PaswordHash = existeUsuario.PasswordHash,
                                 UserName = existeUsuario.UserName,
                                 Email = existeUsuario.Email,
                                 Roles = roles
