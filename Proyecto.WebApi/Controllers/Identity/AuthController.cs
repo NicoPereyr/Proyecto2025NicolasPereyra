@@ -77,8 +77,20 @@ namespace Proyecto.WebApi.Controllers.Identity
                 var existeUsuario = await _userManager.FindByEmailAsync(userlogin.Email);
                 if (existeUsuario != null)
                 {
-                    var isCorrect = await _userManager.CheckPasswordAsync(existeUsuario, userlogin.Password);
-                    if (isCorrect)
+                    if (await _userManager.IsLockedOutAsync(existeUsuario))
+                    {
+                        return Unauthorized(new LoginUserResponseDto()
+                        {
+                            Login = false,
+                            Errores = new List<string>()
+                            {
+                                "El usuario se encuentra bloqueado."
+                            }
+                        });
+                    }
+
+                    var isCorrect = await _userManager.CheckPasswordAsync(
+                        existeUsuario, userlogin.Password); if (isCorrect)
                     {
                         try
                         {
