@@ -131,6 +131,7 @@ namespace Proyecto.WebApi.Controllers.Identity
             return Ok(usuarioDto);
         }
 
+
         [HttpPut]
         [Route("UnblockUser")]
         [Authorize(Roles = "Administrador")]
@@ -158,6 +159,7 @@ namespace Proyecto.WebApi.Controllers.Identity
             return Ok(usuarioDto);
         }
 
+
         [HttpGet]
         [Route("ById")]
         [Authorize(Roles = "Administrador")]
@@ -176,6 +178,8 @@ namespace Proyecto.WebApi.Controllers.Identity
 
             return Ok(usuarioDto);
         }
+        
+        
         [HttpGet]
         [Route("ByEmail")]
         [Authorize(Roles = "Administrador")]
@@ -194,6 +198,7 @@ namespace Proyecto.WebApi.Controllers.Identity
 
             return Ok(usuarioDto);
         }
+
 
         [HttpGet]
         [Route("BlockedUsers")]
@@ -218,6 +223,152 @@ namespace Proyecto.WebApi.Controllers.Identity
             return Ok(usuariosDto);
         }
 
+
+        [HttpGet]
+        [Route("ByRole")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ByRole(string roleName)
+        {
+            var usuarios = await _userManager.Users.ToListAsync();
+
+            var usuariosDto = new List<UserResponseDto>();
+
+            foreach (var usuario in usuarios)
+            {
+                if (await _userManager.IsInRoleAsync(usuario, roleName))
+                {
+                    var usuarioDto = _mapper.Map<UserResponseDto>(usuario);
+
+                    usuarioDto.Roles = await _userManager.GetRolesAsync(usuario);
+
+                    usuariosDto.Add(usuarioDto);
+                }
+            }
+            return Ok(usuariosDto);
+        }
+
+        [HttpPut]
+        [Route("BlockUserTemporary")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> BlockUserTemporary(string userId, int dias)
+        {
+            if (dias <= 0)
+            {
+                return BadRequest(new { message = "El número de días debe ser mayor a cero." });
+            }
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+            var enabled = await _userManager.SetLockoutEnabledAsync(
+                user, true);
+
+            if (!enabled.Succeeded)
+            {
+                return BadRequest(enabled.Errors);
+            }
+
+            var status = await _userManager.SetLockoutEndDateAsync(
+                user, DateTimeOffset.UtcNow.AddDays(dias));
+
+            if (!status.Succeeded)
+            {
+                return BadRequest(status.Errors);
+            }
+            var usuarioDto = _mapper.Map<UserResponseDto>(user);
+
+            usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(usuarioDto);
+        }
+
+
+        [HttpDelete]
+        [Route("RemoveAllRoles")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> RemoveAllRoles(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+            var roles = await _userManager.GetRolesAsync(user);
+
+
+            var status = await _userManager.RemoveFromRolesAsync(
+                user, roles);
+
+            if (!status.Succeeded)
+            {
+                return BadRequest(status.Errors);
+            }
+            var usuarioDto = _mapper.Map<UserResponseDto>(user);
+
+            usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(usuarioDto);
+        }
+
+
+        [HttpGet]
+        [Route("UsersCountByRole")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> UsersCountByRole()
+        {
+            var roles = await _roleManager.Roles.ToListAsync();
+
+            var resultado = new List<object>();
+
+            foreach (var rol in roles)
+            {
+                var usuarios = await _userManager.GetUsersInRoleAsync(rol.Name);
+                resultado.Add(new { rol = rol.Name, cantidad = usuarios.Count });
+            }
+            return Ok(resultado);
+        }
+
+
+        [HttpPut]
+        [Route("UpdateUser")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> UpdateUser(string userId, [FromBody] UserUpdateDto dto)
+        {
+            if (string.IsNullOrWhiteSpace(dto.Nombres) || string.IsNullOrWhiteSpace(dto.Apellidos))
+            {
+                return BadRequest("Los datos son obligatorios");
+            }
+            if (dto.Nombres.Length > 100 || dto.Apellidos.Length > 100)
+            {
+                return BadRequest("Los datos no pueden superar los 100 caracteres.");
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            user.Nombres = dto.Nombres;
+            user.Apellidos = dto.Apellidos;
+
+            var status = await _userManager.UpdateAsync(user);
+
+            if (!status.Succeeded)
+            {
+                return BadRequest(status.Errors);
+            }
+
+            var usuarioDto = _mapper.Map<UserResponseDto>(user);
+
+            usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(usuarioDto);
+        }
         //Estructura 
         //1. Buscar findByIdAsync(userid)
         //2. Validar if (user is null) return NotFound();
