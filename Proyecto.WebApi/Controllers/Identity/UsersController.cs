@@ -157,6 +157,73 @@ namespace Proyecto.WebApi.Controllers.Identity
 
             return Ok(usuarioDto);
         }
+
+        [HttpGet]
+        [Route("ById")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ById(string userId)
+        {
+            var user = await _userManager.FindByIdAsync(userId);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            var usuarioDto = _mapper.Map<UserResponseDto>(user);
+
+            usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(usuarioDto);
+        }
+        [HttpGet]
+        [Route("ByEmail")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> ByEmail(string email)
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+
+            if (user is null)
+            {
+                return NotFound();
+            }
+
+            var usuarioDto = _mapper.Map<UserResponseDto>(user);
+
+            usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(usuarioDto);
+        }
+
+        [HttpGet]
+        [Route("BlockedUsers")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> BlockedUsers()
+        {
+            var usuarios = await _userManager.Users.ToListAsync();
+
+            var usuariosDto = new List<UserResponseDto>();
+
+            foreach (var usuario in usuarios)
+            {
+                if (await _userManager.IsLockedOutAsync(usuario))
+                {
+                    var usuarioDto = _mapper.Map<UserResponseDto>(usuario);
+
+                    usuarioDto.Roles = await _userManager.GetRolesAsync(usuario);
+
+                    usuariosDto.Add(usuarioDto);
+                }
+            }
+            return Ok(usuariosDto);
+        }
+
+        //Estructura 
+        //1. Buscar findByIdAsync(userid)
+        //2. Validar if (user is null) return NotFound();
+        //3. Mapear _mapper.Map<UserResponseDto>(user)
+        //4. Completar Roles usuarioDto.Roles = await _userManager.GetRolesAsync(user);
+        //5. Devolver return Ok(usuarioDto);
     }
 }
 
